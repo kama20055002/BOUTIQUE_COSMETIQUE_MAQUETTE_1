@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Créer un compte — ÉCLAT</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="entete"></div>
+  <main>
+    <div class="conteneur page"><div class="auth">
+      <span class="surtitre">Nouveau client</span>
+      <h1>Créer un compte</h1>
+      <div class="carte">
+        <div id="message"></div>
+        <form id="formulaire" novalidate>
+          <div class="grille-2">
+            <div class="champ"><label for="prenom">Prénom</label><input id="prenom" autocomplete="given-name" required></div>
+            <div class="champ"><label for="nom">Nom</label><input id="nom" autocomplete="family-name" required></div>
+          </div>
+          <div class="champ"><label for="courriel">Courriel</label><input id="courriel" type="email" autocomplete="email" required></div>
+          <div class="champ"><label for="mot-de-passe">Mot de passe</label><input id="mot-de-passe" type="password" autocomplete="new-password" required><span class="petit discret">8 caractères minimum, avec au moins une lettre et un chiffre.</span></div>
+          <button class="btn plein" type="submit">Créer mon compte</button>
+        </form>
+      </div>
+      <p class="auth-pied">Déjà inscrit ? <a href="/pages/connexion.html">Se connecter</a></p>
+    </div></div>
+  </main>
+  <div id="pied"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/visuels.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

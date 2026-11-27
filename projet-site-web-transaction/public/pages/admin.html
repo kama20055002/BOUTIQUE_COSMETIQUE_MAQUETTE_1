@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administration — ÉCLAT</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="entete"></div>
+  <main>
+    <div class="conteneur page">
+      <div class="page-titre"><span class="surtitre">Espace administrateur</span><h1>Administration</h1></div>
+      <div class="onglets" id="onglets" role="tablist">
+        <button data-onglet="statistiques" class="actif">Statistiques</button>
+        <button data-onglet="commandes">Commandes</button>
+        <button data-onglet="transactions">Transactions</button>
+        <button data-onglet="utilisateurs">Utilisateurs</button>
+        <button data-onglet="categories">Catégories</button>
+        <button data-onglet="marques">Marques</button>
+      </div>
+      <div id="contenu"></div>
+    </div>
+    <dialog id="modale"><form method="dialog" id="formulaire-modale" novalidate>
+      <div class="modale-entete"><h3 id="titre-modale"></h3><button type="button" class="fermer" id="fermer-modale" aria-label="Fermer">×</button></div>
+      <div class="modale-corps"><div id="erreur-modale"></div><div id="champs-modale"></div></div>
+      <div class="modale-pied"><button type="button" class="btn secondaire" id="annuler-modale">Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
+    </form></dialog>
+  </main>
+  <div id="pied"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/visuels.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>

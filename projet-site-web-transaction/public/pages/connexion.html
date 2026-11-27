@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Connexion — ÉCLAT</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="entete"></div>
+  <main>
+    <div class="conteneur page"><div class="auth">
+      <span class="surtitre">Mon compte</span>
+      <h1>Connexion</h1>
+      <div class="carte">
+        <div id="message"></div>
+        <form id="formulaire" novalidate>
+          <div class="champ"><label for="courriel">Courriel</label><input id="courriel" type="email" autocomplete="email" required></div>
+          <div class="champ"><label for="mot-de-passe">Mot de passe</label><input id="mot-de-passe" type="password" autocomplete="current-password" required></div>
+          <button class="btn plein" type="submit">Se connecter</button>
+        </form>
+      </div>
+      <p class="auth-pied">Pas encore de compte ? <a href="/pages/inscription.html">Créer un compte</a></p>
+      <div class="comptes-demo"><strong>Comptes de démonstration</strong><br>
+        Client : client@boutique.test / Client123!<br>
+        Gestionnaire : gestionnaire@boutique.test / Gestion123!<br>
+        Administrateur : admin@boutique.test / Admin123!</div>
+    </div></div>
+  </main>
+  <div id="pied"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/visuels.js"></script>
+  <script src="/js/auth.js"></script>
+</body>
+</html>

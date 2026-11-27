@@ -1,0 +1,4 @@
+Base de données prête. Comptes de démonstration :
+  administrateur  admin@boutique.test  /  Admin123!
+  gestionnaire    gestionnaire@boutique.test  /  Gestion123!
+  client          client@boutique.test  /  Client123!

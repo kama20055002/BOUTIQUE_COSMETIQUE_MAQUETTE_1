@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gestion du magasin — ÉCLAT</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="entete"></div>
+  <main>
+    <div class="conteneur page">
+      <div class="page-titre"><span class="surtitre">Espace gestionnaire</span><h1>Gestion du magasin</h1></div>
+      <div class="onglets" id="onglets" role="tablist">
+        <button data-onglet="produits" class="actif">Produits</button>
+        <button data-onglet="commandes">Commandes</button>
+        <button data-onglet="ruptures">Ruptures de stock <span class="compteur" id="compteur-ruptures" style="margin-left:6px">0</span></button>
+      </div>
+      <div id="contenu"></div>
+    </div>
+    <dialog id="modale-produit"><form method="dialog" id="formulaire-produit" novalidate>
+      <div class="modale-entete"><h3 id="titre-modale">Produit</h3><button type="button" class="fermer" id="fermer-modale" aria-label="Fermer">×</button></div>
+      <div class="modale-corps">
+        <div id="erreur-produit"></div>
+        <div class="champ"><label for="p-nom">Nom</label><input id="p-nom" maxlength="150" required></div>
+        <div class="champ"><label for="p-description">Description</label><textarea id="p-description" maxlength="2000"></textarea></div>
+        <div class="grille-2">
+          <div class="champ"><label for="p-prix">Prix de vente ($, taxes incluses)</label><input id="p-prix" type="number" min="0" step="0.01" required></div>
+          <div class="champ"><label for="p-stock">Quantité en stock</label><input id="p-stock" type="number" min="0" step="1" required></div>
+        </div>
+        <div class="grille-2">
+          <div class="champ"><label for="p-categorie">Catégorie</label><select id="p-categorie" required></select></div>
+          <div class="champ"><label for="p-marque">Marque</label><select id="p-marque"><option value="">Aucune marque</option></select></div>
+        </div>
+        <div class="champ"><label for="p-image">Image (chemin ou adresse)</label><input id="p-image" maxlength="255" placeholder="/images/mon-produit.jpg"><span class="petit discret">Placez la photo dans le dossier public/images puis indiquez son chemin. Vide : rendu par défaut.</span></div>
+        <div class="champ"><label><input type="checkbox" id="p-actif" style="width:auto;margin-right:8px">Affiché dans le catalogue</label></div>
+      </div>
+      <div class="modale-pied"><button type="button" class="btn secondaire" id="annuler-modale">Annuler</button><button type="submit" class="btn">Enregistrer</button></div>
+    </form></dialog>
+  </main>
+  <div id="pied"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/visuels.js"></script>
+  <script src="/js/gestion.js"></script>
+</body>
+</html>

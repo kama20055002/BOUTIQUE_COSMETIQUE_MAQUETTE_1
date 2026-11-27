@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Catalogue — ÉCLAT</title>
+  <link rel="stylesheet" href="/css/styles.css">
+</head>
+<body>
+  <div id="entete"></div>
+  <main>
+    <section class="hero"><div class="conteneur">
+      <div>
+        <span class="surtitre">La boutique</span>
+        <h1>Soins, maquillage et parfums</h1>
+        <p>Une sélection exigeante de produits de beauté pour le visage, le corps et les cheveux. Les prix affichés incluent les taxes.</p>
+      </div>
+      <div class="hero-categories" id="hero-categories"></div>
+    </div></section>
+    <div class="conteneur catalogue">
+      <aside class="filtres" aria-label="Filtres">
+        <div class="bloc"><h3>Catégories</h3><ul class="liste-filtre" id="filtre-categories"></ul></div>
+        <div class="bloc"><h3>Marque</h3><select id="filtre-marque" aria-label="Filtrer par marque"><option value="">Toutes les marques</option></select></div>
+        <form class="bloc" id="filtre-prix"><h3>Prix</h3>
+          <div class="prix-ligne"><input type="number" id="prix-min" min="0" step="1" placeholder="Min $" aria-label="Prix minimum"><input type="number" id="prix-max" min="0" step="1" placeholder="Max $" aria-label="Prix maximum"></div>
+          <button class="btn secondaire petit" style="margin-top:12px" type="submit">Appliquer</button>
+        </form>
+        <button class="lien petit discret" id="reinitialiser" type="button">Réinitialiser les filtres</button>
+      </aside>
+      <section>
+        <div class="barre-resultats"><h2 id="titre-resultats">Tous les produits</h2><span class="discret petit" id="nombre-resultats"></span></div>
+        <div class="grille-produits" id="produits" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+  <div id="pied"></div>
+  <script src="/js/api.js"></script>
+  <script src="/js/ui.js"></script>
+  <script src="/js/visuels.js"></script>
+  <script src="/js/catalogue.js"></script>
+</body>
+</html>

@@ -28,6 +28,9 @@ app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser());
 
 // API
+// Documentation Swagger
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'API ÉCLAT' }));
+app.get('/api-docs.json', (req, res) => res.json(swaggerSpec));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/panier', require('./routes/panier'));
 app.use('/api/gestion', require('./routes/gestion'));

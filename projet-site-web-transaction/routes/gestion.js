@@ -1,170 +1,123 @@
-// Espace du gestionnaire du magasin (monté sur /api/gestion) :
-// catalogue, prix, stocks, préparation et expédition des commandes payées.
+// Paiement simulé du client authentifié (monté sur /api).
+// Aucune donnée bancaire n'est saisie, transmise ni conservée : le client choisit simplement
+// de simuler un paiement accepté ou refusé.
 const express = require('express');
 const { pool, transaction } = require('../db/connexion');
-const { a, ErreurMetier, entier, texte, STATUTS_COMMANDE } = require('../lib/outils');
+const { a, ErreurMetier, entier } = require('../lib/outils');
 const { authentifier, exigerRole } = require('../middleware/auth');
-const { charger } = require('../lib/commandes');
+const stock = require('../lib/stock');
 const historique = require('../lib/historique');
 
 const router = express.Router();
-router.use(authentifier, exigerRole('gestionnaire'));
+const garde = [authentifier, exigerRole('client')];
 
-const SELECT_GESTION = `
-  SELECT p.id, p.nom, p.description, p.prix, p.image, p.actif,
-         p.quantite_stock, p.quantite_reservee, (p.quantite_stock - p.quantite_reservee) AS quantite_disponible,
-         p.categorie_id, c.nom AS categorie, p.marque_id, m.nom AS marque
-    FROM produits p
-    JOIN categories_produit c ON c.id = p.categorie_id
-    LEFT JOIN marques m ON m.id = p.marque_id`;
-
-const formater = (p) => ({
-  ...p, prix: Number(p.prix), actif: !!p.actif,
-  quantite_disponible: Number(p.quantite_disponible)
-});
-
-// Valide les champs d'un produit (création ou modification).
-async function lireProduit(b) {
-  const nom = texte(b.nom, 1, 150);
-  if (!nom) throw new ErreurMetier('Le nom du produit est obligatoire (150 caractères maximum).');
-  const description = typeof b.description === 'string' && b.description.trim() ? texte(b.description, 1, 2000) : null;
-  if (typeof b.description === 'string' && b.description.trim() && !description) throw new ErreurMetier('Description trop longue.');
-  const prix = Number(b.prix);
-  if (b.prix === '' || b.prix === null || !Number.isFinite(prix) || prix < 0 || prix > 100000 ||
-      Math.abs(prix * 100 - Math.round(prix * 100)) > 1e-6) {
-    throw new ErreurMetier('Le prix de vente doit être un montant positif avec au plus deux décimales.');
-  }
-  const image = typeof b.image === 'string' && b.image.trim() ? texte(b.image, 1, 255) : null;
-  if (typeof b.image === 'string' && b.image.trim() && !image) throw new ErreurMetier('Chemin d\'image trop long.');
-  const categorieId = entier(b.categorie_id);
-  if (!categorieId) throw new ErreurMetier('Chaque produit doit appartenir à une catégorie.');
-  const [[cat]] = await pool.query('SELECT id FROM categories_produit WHERE id = ?', [categorieId]);
-  if (!cat) throw new ErreurMetier('Catégorie inexistante.');
-  let marqueId = null;
-  if (b.marque_id !== null && b.marque_id !== undefined && b.marque_id !== '') {
-    marqueId = entier(b.marque_id);
-    if (!marqueId) throw new ErreurMetier('Marque invalide.');
-    const [[m]] = await pool.query('SELECT id FROM marques WHERE id = ?', [marqueId]);
-    if (!m) throw new ErreurMetier('Marque inexistante.');
-  }
-  const stockQte = entier(b.quantite_stock, 0, 1000000);
-  if (stockQte === null) throw new ErreurMetier('La quantité en stock doit être un entier positif ou nul.');
-  return { nom, description, prix, image, categorieId, marqueId, stockQte, actif: b.actif === undefined ? 1 : (b.actif ? 1 : 0) };
-}
-
-// Tous les produits, actifs ou non
-router.get('/produits', a(async (req, res) => {
-  const [lignes] = await pool.query(`${SELECT_GESTION} ORDER BY p.actif DESC, c.nom, p.nom`);
-  res.json({ produits: lignes.map(formater) });
-}));
-
-// Ajout d'un produit au catalogue
-router.post('/produits', a(async (req, res) => {
-  const p = await lireProduit(req.body);
-  const [r] = await pool.query(
-    `INSERT INTO produits (nom, description, prix, image, quantite_stock, quantite_reservee, actif, categorie_id, marque_id, date_creation)
-     VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
-    [p.nom, p.description, p.prix, p.image, p.stockQte, p.actif, p.categorieId, p.marqueId, new Date()]
-  );
-  const [[cree]] = await pool.query(`${SELECT_GESTION} WHERE p.id = ?`, [r.insertId]);
-  res.status(201).json({ produit: formater(cree) });
-}));
-
-// Modification d'un produit (prix, description, image, catégorie, marque, stock)
-router.put('/produits/:id', a(async (req, res) => {
+// Démarre le paiement d'une commande : vérifie et réserve temporairement les quantités.
+router.post('/commandes/:id/paiement', garde, a(async (req, res) => {
   const id = entier(req.params.id);
-  if (!id) throw new ErreurMetier('Produit introuvable.', 404);
-  const p = await lireProduit(req.body);
-  await transaction(async (conn) => {
-    const [[ancien]] = await conn.query('SELECT quantite_reservee FROM produits WHERE id = ? FOR UPDATE', [id]);
-    if (!ancien) throw new ErreurMetier('Produit introuvable.', 404);
-    if (p.stockQte < ancien.quantite_reservee) {
-      throw new ErreurMetier(`Le stock ne peut pas être inférieur aux quantités actuellement réservées (${ancien.quantite_reservee}).`, 409);
-    }
-    await conn.query(
-      `UPDATE produits SET nom = ?, description = ?, prix = ?, image = ?, quantite_stock = ?, actif = ?,
-              categorie_id = ?, marque_id = ? WHERE id = ?`,
-      [p.nom, p.description, p.prix, p.image, p.stockQte, p.actif, p.categorieId, p.marqueId, id]
-    );
-  });
-  const [[maj]] = await pool.query(`${SELECT_GESTION} WHERE p.id = ?`, [id]);
-  res.json({ produit: formater(maj) });
-}));
-
-// Mise à jour rapide de la quantité en stock
-router.patch('/produits/:id/stock', a(async (req, res) => {
-  const id = entier(req.params.id);
-  const qte = entier(req.body.quantite_stock, 0, 1000000);
-  if (!id) throw new ErreurMetier('Produit introuvable.', 404);
-  if (qte === null) throw new ErreurMetier('La quantité en stock doit être un entier positif ou nul.');
-  await transaction(async (conn) => {
-    const [[p]] = await conn.query('SELECT quantite_reservee FROM produits WHERE id = ? FOR UPDATE', [id]);
-    if (!p) throw new ErreurMetier('Produit introuvable.', 404);
-    if (qte < p.quantite_reservee) {
-      throw new ErreurMetier(`Le stock ne peut pas être inférieur aux quantités actuellement réservées (${p.quantite_reservee}).`, 409);
-    }
-    await conn.query('UPDATE produits SET quantite_stock = ? WHERE id = ?', [qte, id]);
-  });
-  const [[maj]] = await pool.query(`${SELECT_GESTION} WHERE p.id = ?`, [id]);
-  res.json({ produit: formater(maj) });
-}));
-
-// Retrait du catalogue : le produit n'est plus affiché, mais l'historique des commandes reste intact.
-router.delete('/produits/:id', a(async (req, res) => {
-  const id = entier(req.params.id);
-  if (!id) throw new ErreurMetier('Produit introuvable.', 404);
-  const [r] = await pool.query('UPDATE produits SET actif = 0 WHERE id = ?', [id]);
-  if (!r.affectedRows) throw new ErreurMetier('Produit introuvable.', 404);
-  res.json({ ok: true });
-}));
-
-// Produits en rupture de stock
-router.get('/ruptures', a(async (req, res) => {
-  const [lignes] = await pool.query(`${SELECT_GESTION} WHERE p.actif = 1 AND p.quantite_stock = 0 ORDER BY c.nom, p.nom`);
-  res.json({ produits: lignes.map(formater) });
-}));
-
-// Commandes reçues (avec le statut de leur paiement)
-router.get('/commandes', a(async (req, res) => {
-  const statut = req.query.statut;
-  if (statut && !STATUTS_COMMANDE.includes(statut)) throw new ErreurMetier('Statut invalide.');
-  res.json({ commandes: statut ? await charger('c.statut = ?', [statut]) : await charger() });
-}));
-
-// Préparation puis expédition puis livraison : uniquement pour les commandes payées.
-const SUIVANT = { 'Confirmée': 'En préparation', 'En préparation': 'Expédiée', 'Expédiée': 'Livrée' };
-
-router.patch('/commandes/:id/statut', a(async (req, res) => {
-  const id = entier(req.params.id);
-  const nouveau = req.body.statut;
   if (!id) throw new ErreurMetier('Commande introuvable.', 404);
+  const uid = req.utilisateur.id;
+  await stock.libererExpirees();
+  const minutes = Number(process.env.DUREE_RESERVATION_MIN || 10);
 
-  await transaction(async (conn) => {
-    const [[c]] = await conn.query('SELECT id, statut FROM commandes WHERE id = ? FOR UPDATE', [id]);
-    if (!c) throw new ErreurMetier('Commande introuvable.', 404);
-    const [[paye]] = await conn.query("SELECT id FROM paiements WHERE commande_id = ? AND statut = 'Accepté' LIMIT 1", [id]);
-    if (!paye) throw new ErreurMetier('Une commande doit être payée avant d\'être préparée et expédiée.', 409);
-    if (c.statut === 'Annulée') throw new ErreurMetier('Cette commande est annulée.', 409);
-    if (SUIVANT[c.statut] !== nouveau) {
-      throw new ErreurMetier(
-        SUIVANT[c.statut]
-          ? `Statut suivant attendu : « ${SUIVANT[c.statut]} ».`
-          : 'Cette commande est déjà livrée.', 409
-      );
+  const paiement = await transaction(async (conn) => {
+    const [[c]] = await conn.query('SELECT id, utilisateur_id, statut, montant_total FROM commandes WHERE id = ? FOR UPDATE', [id]);
+    if (!c || c.utilisateur_id !== uid) throw new ErreurMetier('Commande introuvable.', 404);
+    if (c.statut !== 'En attente de paiement') throw new ErreurMetier('Cette commande n\'est plus en attente de paiement.', 409);
+
+    const [[existant]] = await conn.query(
+      "SELECT id, commande_id, montant, statut, expire_le FROM paiements WHERE commande_id = ? AND statut = 'En attente' FOR UPDATE", [id]
+    );
+    if (existant) {
+      if (new Date(existant.expire_le) > new Date()) {
+        return { id: existant.id, montant: Number(existant.montant), statut: existant.statut, expire_le: existant.expire_le };
+      }
+      await stock.expirerPaiement(conn, existant);
     }
-    await conn.query('UPDATE commandes SET statut = ? WHERE id = ?', [nouveau, id]);
-    if (nouveau === 'Expédiée') {
-      await conn.query('UPDATE livraisons SET statut = ?, date_expedition = ? WHERE commande_id = ?', [nouveau, new Date(), id]);
-    } else {
-      await conn.query('UPDATE livraisons SET statut = ? WHERE commande_id = ?', [nouveau, id]);
-    }
+
+    await stock.reserver(conn, id); // refuse si le stock n'est plus suffisant
+    const maintenant = new Date();
+    const expire = new Date(maintenant.getTime() + minutes * 60 * 1000);
+    const [p] = await conn.query(
+      "INSERT INTO paiements (commande_id, montant, mode, statut, date_paiement, expire_le) VALUES (?, ?, 'Carte (simulé)', 'En attente', ?, ?)",
+      [id, c.montant_total, maintenant, expire]
+    );
     await historique.ajouter(conn, {
-      commandeId: id, utilisateurId: req.utilisateur.id, evenement: 'Statut de commande',
-      description: `Commande passée de « ${c.statut} » à « ${nouveau} ».`
+      commandeId: id, utilisateurId: uid, evenement: 'Paiement démarré',
+      description: `Paiement n° ${p.insertId} démarré. Quantités réservées pendant ${minutes} minutes.`
     });
+    return { id: p.insertId, montant: Number(c.montant_total), statut: 'En attente', expire_le: expire };
   });
-  const [commande] = await charger('c.id = ?', [id]);
-  res.json({ commande });
+  res.status(201).json({ paiement });
+}));
+
+// Résultat du paiement simulé : « accepte » ou « refuse ».
+router.post('/paiements/:id/resultat', garde, a(async (req, res) => {
+  const id = entier(req.params.id);
+  const choix = req.body.resultat;
+  if (!id) throw new ErreurMetier('Paiement introuvable.', 404);
+  if (choix !== 'accepte' && choix !== 'refuse') throw new ErreurMetier('Résultat de paiement invalide.');
+  const uid = req.utilisateur.id;
+
+  const issue = await transaction(async (conn) => {
+    const [[p0]] = await conn.query('SELECT commande_id FROM paiements WHERE id = ?', [id]);
+    if (!p0) throw new ErreurMetier('Paiement introuvable.', 404);
+    // Ordre de verrouillage : commande, puis paiement, puis produits.
+    const [[c]] = await conn.query('SELECT id, utilisateur_id, statut FROM commandes WHERE id = ? FOR UPDATE', [p0.commande_id]);
+    if (!c || c.utilisateur_id !== uid) throw new ErreurMetier('Paiement introuvable.', 404);
+    const [[p]] = await conn.query('SELECT id, commande_id, statut, expire_le FROM paiements WHERE id = ? FOR UPDATE', [id]);
+    if (p.statut !== 'En attente' || c.statut !== 'En attente de paiement') {
+      throw new ErreurMetier('Ce paiement a déjà été traité.', 409);
+    }
+    if (p.expire_le && new Date(p.expire_le) < new Date()) {
+      await stock.expirerPaiement(conn, p);
+      return { expire: true };
+    }
+
+    if (choix === 'accepte') {
+      await stock.confirmer(conn, c.id); // le stock est définitivement déduit
+      await conn.query("UPDATE paiements SET statut = 'Accepté', date_paiement = ?, motif = NULL WHERE id = ?", [new Date(), p.id]);
+      await conn.query("UPDATE commandes SET statut = 'Confirmée' WHERE id = ?", [c.id]);
+      await conn.query("UPDATE livraisons SET statut = 'Confirmée' WHERE commande_id = ?", [c.id]);
+      await historique.ajouter(conn, {
+        commandeId: c.id, utilisateurId: uid, evenement: 'Paiement accepté',
+        description: `Paiement n° ${p.id} accepté. Commande confirmée.`
+      });
+    } else {
+      await conn.query("UPDATE paiements SET statut = 'Refusé', motif = 'Paiement refusé (simulation)' WHERE id = ?", [p.id]);
+      await stock.liberer(conn, c.id); // les quantités réservées sont libérées
+      await historique.ajouter(conn, {
+        commandeId: c.id, utilisateurId: uid, evenement: 'Paiement refusé',
+        description: `Paiement n° ${p.id} refusé. Commande non confirmée, quantités libérées.`
+      });
+    }
+    return { expire: false, commande_id: c.id };
+  });
+
+  if (issue.expire) {
+    throw new ErreurMetier('Le délai de paiement est expiré. Les quantités réservées ont été libérées.', 410);
+  }
+  res.json({ resultat: choix === 'accepte' ? 'Accepté' : 'Refusé', commande_id: issue.commande_id });
+}));
+
+// Historique des paiements du client (avec les remboursements éventuels)
+router.get('/paiements', garde, a(async (req, res) => {
+  await stock.libererExpirees();
+  const [paiements] = await pool.query(
+    `SELECT p.id, p.commande_id, p.montant, p.mode, p.statut, p.date_paiement, p.motif
+       FROM paiements p JOIN commandes c ON c.id = p.commande_id
+      WHERE c.utilisateur_id = ? ORDER BY p.id DESC`,
+    [req.utilisateur.id]
+  );
+  const [remboursements] = await pool.query(
+    `SELECT r.id, r.commande_id, r.montant, r.date_remboursement
+       FROM remboursements r JOIN commandes c ON c.id = r.commande_id
+      WHERE c.utilisateur_id = ? ORDER BY r.id DESC`,
+    [req.utilisateur.id]
+  );
+  res.json({
+    paiements: paiements.map((p) => ({ ...p, montant: Number(p.montant) })),
+    remboursements: remboursements.map((r) => ({ ...r, montant: Number(r.montant) }))
+  });
 }));
 
 module.exports = router;

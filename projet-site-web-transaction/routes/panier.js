@@ -52,10 +52,66 @@ async function contenu(utilisateurId) {
   };
 }
 
+/**
+ * @swagger
+ * /panier:
+ *   get:
+ *     tags: [Panier]
+ *     summary: Consulter le panier
+ *     description: Contenu du panier du client avec sous-total et frais de livraison. Les prix suivent toujours le prix de vente actuel.
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Panier courant
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Panier' }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ */
 router.get('/', a(async (req, res) => {
   res.json(await contenu(req.utilisateur.id));
 }));
 
+/**
+ * @swagger
+ * /panier/articles:
+ *   post:
+ *     tags: [Panier]
+ *     summary: Ajouter un produit au panier
+ *     description: Ajoute le produit, ou cumule la quantité s'il est déjà présent. Refusé si la quantité dépasse le stock disponible.
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [produit_id]
+ *             properties:
+ *               produit_id: { type: integer }
+ *               quantite: { type: integer, minimum: 1, maximum: 99, default: 1 }
+ *     responses:
+ *       201:
+ *         description: Produit ajouté, panier mis à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Panier' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ */
 // Ajout d'un produit (ou de quantités supplémentaires si déjà présent)
 router.post('/articles', a(async (req, res) => {
   const produitId = entier(req.body.produit_id);
@@ -84,6 +140,47 @@ router.post('/articles', a(async (req, res) => {
   res.status(201).json(await contenu(req.utilisateur.id));
 }));
 
+/**
+ * @swagger
+ * /panier/articles/{produitId}:
+ *   patch:
+ *     tags: [Panier]
+ *     summary: Modifier la quantité d'un article
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: produitId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant du produit dans le panier
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [quantite]
+ *             properties:
+ *               quantite: { type: integer, minimum: 1, maximum: 99 }
+ *     responses:
+ *       200:
+ *         description: Quantité modifiée, panier mis à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Panier' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ */
 // Modification de la quantité
 router.patch('/articles/:produitId', a(async (req, res) => {
   const produitId = entier(req.params.produitId);
@@ -105,6 +202,32 @@ router.patch('/articles/:produitId', a(async (req, res) => {
   res.json(await contenu(req.utilisateur.id));
 }));
 
+/**
+ * @swagger
+ * /panier/articles/{produitId}:
+ *   delete:
+ *     tags: [Panier]
+ *     summary: Retirer un produit du panier
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: produitId
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant du produit à retirer
+ *     responses:
+ *       200:
+ *         description: Produit retiré, panier mis à jour
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Panier' }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ */
 // Suppression d'un produit du panier
 router.delete('/articles/:produitId', a(async (req, res) => {
   const produitId = entier(req.params.produitId);

@@ -17,6 +17,250 @@ async function enregistrer(fn) {
   }
 }
 
+/**
+ * @swagger
+ * /admin/categories:
+ *   get:
+ *     tags: [Administration]
+ *     summary: Lister une catégorie avec le nombre de produits associés
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Liste
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 categories:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id: { type: integer }
+ *                       nom: { type: string }
+ *                       nombre_produits: { type: integer }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *   post:
+ *     tags: [Administration]
+ *     summary: Créer une catégorie
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [nom]
+ *             properties:
+ *               nom: { type: string, maxLength: 80 }
+ *     responses:
+ *       201:
+ *         description: Élément créé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ElementNomme' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ * /admin/categories/{id}:
+ *   put:
+ *     tags: [Administration]
+ *     summary: Renommer une catégorie
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [nom]
+ *             properties:
+ *               nom: { type: string, maxLength: 80 }
+ *     responses:
+ *       200:
+ *         description: Élément modifié
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ElementNomme' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ *   delete:
+ *     tags: [Administration]
+ *     summary: Supprimer une catégorie
+ *     description: Refusé si des produits y sont encore associés.
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant
+ *     responses:
+ *       200:
+ *         description: Élément supprimé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Ok' }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ */
+/**
+ * @swagger
+ * /admin/marques:
+ *   get:
+ *     tags: [Administration]
+ *     summary: Lister une marque avec le nombre de produits associés
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Liste
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 marques:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id: { type: integer }
+ *                       nom: { type: string }
+ *                       nombre_produits: { type: integer }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *   post:
+ *     tags: [Administration]
+ *     summary: Créer une marque
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [nom]
+ *             properties:
+ *               nom: { type: string, maxLength: 80 }
+ *     responses:
+ *       201:
+ *         description: Élément créé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ElementNomme' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ * /admin/marques/{id}:
+ *   put:
+ *     tags: [Administration]
+ *     summary: Renommer une marque
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [nom]
+ *             properties:
+ *               nom: { type: string, maxLength: 80 }
+ *     responses:
+ *       200:
+ *         description: Élément modifié
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/ElementNomme' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ *   delete:
+ *     tags: [Administration]
+ *     summary: Supprimer une marque
+ *     description: Refusé si des produits y sont encore associés.
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant
+ *     responses:
+ *       200:
+ *         description: Élément supprimé
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Ok' }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ */
 // Gestion des catégories et des marques (même logique)
 function crud(chemin, table, colonneProduit, libelle) {
   router.get(`/${chemin}`, a(async (req, res) => {
@@ -61,6 +305,36 @@ crud('marques', 'marques', 'marque_id', 'de la marque');
 // Utilisateurs et rôles
 const COURRIEL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * @swagger
+ * /admin/utilisateurs:
+ *   get:
+ *     tags: [Administration]
+ *     summary: Lister les utilisateurs et leurs rôles
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Liste des utilisateurs
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 utilisateurs:
+ *                   type: array
+ *                   items:
+ *                     allOf:
+ *                       - $ref: '#/components/schemas/Utilisateur'
+ *                       - type: object
+ *                         properties:
+ *                           actif: { type: boolean }
+ *                           date_creation: { type: string, format: date-time }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ */
 router.get('/utilisateurs', a(async (req, res) => {
   const [lignes] = await pool.query(
     `SELECT u.id, u.nom, u.prenom, u.courriel, u.actif, u.date_creation, r.nom AS role
@@ -69,6 +343,45 @@ router.get('/utilisateurs', a(async (req, res) => {
   res.json({ utilisateurs: lignes.map((u) => ({ ...u, actif: !!u.actif })) });
 }));
 
+/**
+ * @swagger
+ * /admin/utilisateurs:
+ *   post:
+ *     tags: [Administration]
+ *     summary: Créer un utilisateur avec un rôle donné
+ *     security:
+ *       - cookieAuth: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [nom, prenom, courriel, mot_de_passe, role]
+ *             properties:
+ *               nom: { type: string, maxLength: 80 }
+ *               prenom: { type: string, maxLength: 80 }
+ *               courriel: { type: string, format: email }
+ *               mot_de_passe: { type: string, format: password, minLength: 8 }
+ *               role: { type: string, enum: [client, gestionnaire, administrateur] }
+ *     responses:
+ *       201:
+ *         description: Utilisateur créé
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 id: { type: integer }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ */
 router.post('/utilisateurs', a(async (req, res) => {
   const nom = texte(req.body.nom, 1, 80);
   const prenom = texte(req.body.prenom, 1, 80);
@@ -96,6 +409,48 @@ router.post('/utilisateurs', a(async (req, res) => {
   res.status(201).json({ id: r[0].insertId });
 }));
 
+/**
+ * @swagger
+ * /admin/utilisateurs/{id}:
+ *   patch:
+ *     tags: [Administration]
+ *     summary: Changer le rôle ou activer / désactiver un compte
+ *     description: Un administrateur ne peut pas modifier son propre rôle ni son propre statut.
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *         description: Identifiant de l'utilisateur
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               role: { type: string, enum: [client, gestionnaire, administrateur] }
+ *               actif: { type: boolean }
+ *     responses:
+ *       200:
+ *         description: Utilisateur modifié
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/Ok' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ *       404:
+ *         $ref: '#/components/responses/Introuvable'
+ *       409:
+ *         $ref: '#/components/responses/Conflit'
+ */
 // Changement de rôle ou activation / désactivation d'un compte
 router.patch('/utilisateurs/:id', a(async (req, res) => {
   const id = entier(req.params.id);
@@ -115,6 +470,39 @@ router.patch('/utilisateurs/:id', a(async (req, res) => {
   res.json({ ok: true });
 }));
 
+/**
+ * @swagger
+ * /admin/commandes:
+ *   get:
+ *     tags: [Administration]
+ *     summary: Lister les commandes (filtrables par client et par statut)
+ *     security:
+ *       - cookieAuth: []
+ *     parameters:
+ *       - in: query
+ *         name: client_id
+ *         schema: { type: integer }
+ *       - in: query
+ *         name: statut
+ *         schema: { $ref: '#/components/schemas/StatutCommande' }
+ *     responses:
+ *       200:
+ *         description: Liste des commandes
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 commandes:
+ *                   type: array
+ *                   items: { $ref: '#/components/schemas/Commande' }
+ *       400:
+ *         $ref: '#/components/responses/Invalide'
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ */
 // Commandes (filtrables par client et par statut)
 router.get('/commandes', a(async (req, res) => {
   const where = [];
@@ -128,6 +516,42 @@ router.get('/commandes', a(async (req, res) => {
   res.json({ commandes: await charger(where.length ? where.join(' AND ') : '1 = 1', params) });
 }));
 
+/**
+ * @swagger
+ * /admin/transactions:
+ *   get:
+ *     tags: [Administration]
+ *     summary: Transactions (paiements et remboursements)
+ *     description: Liste fusionnée, triée de la plus récente à la plus ancienne.
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Transactions
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 transactions:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       type: { type: string, enum: [Paiement, Remboursement] }
+ *                       id: { type: integer }
+ *                       commande_id: { type: integer }
+ *                       client: { type: string }
+ *                       montant: { type: number }
+ *                       statut: { type: string }
+ *                       mode: { type: string }
+ *                       motif: { type: string, nullable: true }
+ *                       date: { type: string, format: date-time }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ */
 // Transactions : paiements et remboursements
 router.get('/transactions', a(async (req, res) => {
   const [paiements] = await pool.query(
@@ -149,6 +573,62 @@ router.get('/transactions', a(async (req, res) => {
 // Statistiques : chiffre d'affaires (paiements acceptés moins remboursements), produits les plus vendus, etc.
 const STATUTS_VENTE = "('Confirmée','En préparation','Expédiée','Livrée')";
 
+/**
+ * @swagger
+ * /admin/statistiques:
+ *   get:
+ *     tags: [Administration]
+ *     summary: Statistiques de vente
+ *     description: Chiffre d'affaires (paiements acceptés moins remboursements), commandes par statut, produits les plus vendus, ventes par catégorie et ruptures.
+ *     security:
+ *       - cookieAuth: []
+ *     responses:
+ *       200:
+ *         description: Statistiques
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 revenus_bruts: { type: number }
+ *                 remboursements: { type: number }
+ *                 nombre_paiements_acceptes: { type: integer }
+ *                 nombre_remboursements: { type: integer }
+ *                 chiffre_affaires: { type: number }
+ *                 commandes_par_statut:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       statut: { type: string }
+ *                       nombre: { type: integer }
+ *                 produits_plus_vendus:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id: { type: integer }
+ *                       nom: { type: string }
+ *                       marque: { type: string, nullable: true }
+ *                       quantite_vendue: { type: integer }
+ *                       montant: { type: number }
+ *                 ventes_par_categorie:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       id: { type: integer }
+ *                       nom: { type: string }
+ *                       quantite_vendue: { type: integer }
+ *                       montant: { type: number }
+ *                 ruptures:
+ *                   type: array
+ *                   items: { $ref: '#/components/schemas/ElementNomme' }
+ *       401:
+ *         $ref: '#/components/responses/NonAuthentifie'
+ *       403:
+ *         $ref: '#/components/responses/Interdit'
+ */
 router.get('/statistiques', a(async (req, res) => {
   const [[paye]] = await pool.query("SELECT COALESCE(SUM(montant), 0) AS total, COUNT(*) AS nombre FROM paiements WHERE statut = 'Accepté'");
   const [[rembourse]] = await pool.query('SELECT COALESCE(SUM(montant), 0) AS total, COUNT(*) AS nombre FROM remboursements');
